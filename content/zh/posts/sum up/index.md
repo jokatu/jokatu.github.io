@@ -2,7 +2,7 @@
 title: 年终总结
 date: 2025-12-31
 author: Jokatu
-# draft: true
+draft: true
 ---
 
 今天是2025年最后一天，2025对我而言是特殊的一年，做个总结很有必要。

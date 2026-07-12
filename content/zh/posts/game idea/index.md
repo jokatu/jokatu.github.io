@@ -2,7 +2,7 @@
 title: 游戏想法
 date: 2025-06-26
 author: Jokatu
-# draft: true
+draft: true
 ---
 
 脑袋里有很多想法，但当我想动手时却总是觉得不够好，大脑一片空白，没有动力开始。
