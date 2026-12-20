@@ -2461,6 +2461,66 @@ var qrcode = function() {
 <script>(()=>{
 const T=THREE,$=s=>document.getElementById(s),{sin,cos,PI,abs,pow,random:R}=Math,tau=2*PI,V=T.Vector3
 const wood=$('wood'),c=wood.getContext('2d'),view=$('view')
+// Only the published game sends events. Load the tag after the first successful peel.
+const stats=(()=>{
+ const id='G-20785XMV07',key='justpeel-no-stats'
+ if(location.origin!=='https://jokatu.github.io'||!/^\/games\/just-peel\/(index\.html)?$/.test(location.pathname))
+ return {play(){},touch(){},event(){}}
+ let enabled=true,loaded=false,started=false,last=null,cursor=0,seconds=0
+ try{enabled=localStorage.getItem(key)!=='1'}catch{}
+ const option=document.createElement('label'),box=document.createElement('input')
+ box.type='checkbox';box.checked=enabled
+ option.style.cssText='display:block;font-size:13px;margin:12px 0;line-height:1.6'
+ option.append(box,' 允许 Google Analytics 使用 Cookie 统计游玩人数、时长和剥蒜数量')
+ document.querySelector('dialog button').before(option)
+ box.onchange=()=>{
+ enabled=box.checked;window['ga-disable-'+id]=!enabled
+ try{localStorage.setItem(key,enabled?'0':'1')}catch{}
+ if(!enabled){started=false;last=null;seconds=0}
+ }
+ function tag(){window.dataLayer.push(arguments)}
+ function event(name,params={}){
+ if(started&&enabled)tag('event',name,params)
+ }
+ function play(){
+ if(!enabled)return
+ if(!loaded){
+ loaded=true
+ window.dataLayer=window.dataLayer||[]
+ tag('js',new Date())
+ tag('config',id,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,cookie_domain:'none',cookie_path:'/games/just-peel/'})
+ const script=document.createElement('script')
+ script.async=true;script.src='https://www.googletagmanager.com/gtag/js?id='+id
+ document.head.append(script)
+ }
+ if(!started){started=true;event('peel_start')}
+ touch()
+ }
+ function accrue(now){
+ if(last===null)return
+ const end=Math.min(now,last+30000)
+ seconds+=Math.max(0,end-cursor)/1000
+ cursor=end
+ if(now>=last+30000)last=null
+ }
+ function touch(){
+ if(!started||document.hidden||document.querySelector('dialog[open]'))return
+ const now=performance.now()
+ accrue(now);cursor=last=now
+ }
+ function flush(){
+ accrue(performance.now())
+ if(seconds>=.001){event('play_seconds',{value:+seconds.toFixed(3)});seconds=0}
+ }
+ function pause(){flush();last=null}
+ setInterval(flush,15000)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+ window.addEventListener('pagehide',pause)
+ window.addEventListener('blur',pause)
+ const observer=new MutationObserver(()=>{if(document.querySelector('dialog[open]'))pause()})
+ for(const dialog of document.querySelectorAll('dialog'))observer.observe(dialog,{attributeFilter:['open']})
+ return {play,touch,event}
+})()
 function table(wood=$('wood'),c=wood.getContext('2d'),w=innerWidth,h=innerHeight,scale=Math.min(2,devicePixelRatio),shade=$('leaves')){
  let small=w/h<1.12
  wood.width=w*scale;wood.height=h*scale;c.scale(scale,scale)
@@ -3900,6 +3960,7 @@ function collect(){
  pile.attach(o);pileShading();if(pairLeft)pairLeft--;focus=null;noise(.105,.36,true);$('total').textContent=++count;
  if(!quietMotion.matches)$('stats').animate([{transform:'scale(1)'},{transform:'scale(1.1)',offset:.35},{transform:'scale(1)'}],{duration:350,easing:'ease-out'})
  try{localStorage.peels=count}catch{}
+ stats.event('clove_peeled')
  if(groupQueue.length){
  focus=groupQueue.shift();skins=focus.userData.parts
  joined=groupQueue.length>0
@@ -3908,7 +3969,7 @@ function collect(){
  busy=false;prepare();hint();hover(skins[0]);return
  }
  if(waiting){let next=waiting;waiting=null;bring(next);return}
- if(!cloves.length){$('tip').textContent='一头剥完了，换一头';animate(200,()=>{},()=>start(true));return}
+ if(!cloves.length){stats.event('bulb_peeled');$('tip').textContent='一头剥完了，换一头';animate(200,()=>{},()=>start(true));return}
  skins=wraps
  let a=root.rotation.y,delta=0
  if(wraps.length)settleWraps()
@@ -4006,6 +4067,7 @@ for(const event of ['contextmenu','selectstart','dragstart'])view.addEventListen
 view.onpointerdown=e=>{
  if(e.button===0)suppressPlayDefault(e)
  if(busy||drag||e.button!==0)return
+ stats.touch()
  view.setPointerCapture(e.pointerId)
  let h=hit(e),g=focus||root,o=skins.length?h?.object:null
  if(joined&&o&&o.parent!==focus){
@@ -4029,6 +4091,7 @@ view.onpointermove=e=>{
  let b=drag
  if(!b){if(!busy){let h=hit(e);hover(h?.object);view.style.cursor=h?'pointer':'grab'}return}
  if(b.id!==e.pointerId)return
+ stats.touch()
  let x=(e.clientX-b.x)/unit,y=(b.y-e.clientY)/unit,d=Math.hypot(x,y)
  b.motion=Math.max(b.motion,d)
  if(!b.o){
@@ -4076,6 +4139,7 @@ function release(e){
  if(focus)cancelTear(b);else tear(o,0,0,0,b.point)
  o.userData.edge.visible=true;return
  }
+ stats.play()
  if(focus){
  finishTear(b);return
  }
