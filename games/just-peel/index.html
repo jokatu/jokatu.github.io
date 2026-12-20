@@ -2524,7 +2524,57 @@ function table(wood=$('wood'),c=wood.getContext('2d'),w=innerWidth,h=innerHeight
  oval(xx,yy,10+rand()*16,4+rand()*5,greens[Math.floor(rand()*4)],r)
  }
  }
+ const portrait=h>w,canopy=[]
+ if(portrait){
+ // Curved, tapered limbs. All dimensions, including leaves, use one scale.
+ const size=Math.min(L/385,1.24)
+ function tree(side,k){
+ c.save();c.translate(side===1?0:L,side===1?0:5)
+ c.scale(side*k,k)
+ let state=side===1?743:917
+ const next=()=>((state=state*16807%2147483647)/2147483647)
+ function limb(x,y,a,b,u,v,r){
+ c.beginPath();c.moveTo(x,y-r)
+ c.quadraticCurveTo(a,b-r*.42,u,v)
+ c.quadraticCurveTo(a+1,b+r*.48,x,y+r)
+ c.fillStyle='#59472b';c.fill()
+ c.beginPath();c.moveTo(x,y-r*.69);c.quadraticCurveTo(a,b-r*.3,u,v)
+ c.strokeStyle='#876139';c.lineWidth=r*.14;c.stroke()
+ }
+ function tuft(x,y,r){
+ canopy.push([side,k,x,y,r])
+ const pal=['#415936','#566c37','#718440','#91a544','#abba52','#d1cf65']
+ for(let i=0;i<54;i++){
+ const a=next()*tau,d=Math.sqrt(next()),dx=r*d*cos(a),dy=r*.78*d*sin(a)
+ const xx=x+dx,yy=y+dy,angle=a+.96*(next()-.5)
+ const len=(7+next()*9)*Math.min(1,r/21),width=len*(.32+next()*.24)
+ const tone=Math.max(0,Math.min(5,Math.floor((i/54)*2.9+next()*2.6+.6*dx/r-.8*dy/r)))
+ c.save();c.translate(xx,yy);c.rotate(angle)
+ c.beginPath();c.moveTo(-len,0);c.quadraticCurveTo(-1,-width*1.75,len,0);c.quadraticCurveTo(1,width*1.4,-len,0)
+ c.fillStyle=pal[tone];c.fill();c.restore()
+ }
+ }
+ if(side===1){
+ limb(-22,164,28,89,117,44,15)
+ limb(9,121,46,60,33,-24,9)
+ limb(33,93,98,69,147,94,5)
+ limb(75,67,110,29,171,11,5)
+ limb(48,82,69,22,81,-14,4)
+ limb(-9,133,13,102,9,66,6)
+ for(const t of [[2,18,43],[42,12,33],[14,62,29],[77,21,30],[116,9,33],[149,14,22],[107,46,23],[62,55,23],[91,80,18],[122,81,21],[146,95,12],[15,87,15],[174,23,12]])tuft(...t)
+ }else{
+ limb(-15,126,47,45,138,50,12)
+ limb(22,87,67,56,65,-13,7)
+ limb(56,67,110,54,128,7,4)
+ limb(-15,119,15,80,16,34,6)
+ for(const t of [[6,6,47],[42,19,39],[84,9,34],[125,15,18],[12,67,28],[71,48,20],[101,53,25],[135,51,13],[38,80,17]])tuft(...t)
+ }
+ c.restore()
+ }
+ tree(1,size);tree(-1,size*.69)
+ }else{
  branch(-14,184,-.67,Math.min(185,L*.21),5);branch(L+40,155,3.74,Math.min(200,L*.26),5)
+ }
  c.restore()
  c.save();c.filter='blur('+1.2*scale+'px)';c.drawImage(wood,0,0,w,h);c.restore()
  rect(0,0,w,horizon,grad(0,horizon,'#fff5cd22','#ffda8033'))
@@ -2551,6 +2601,22 @@ function table(wood=$('wood'),c=wood.getContext('2d'),w=innerWidth,h=innerHeight
  shade.style.inset=(-pad)+'px auto auto '+(-pad)+'px'
  ctx.translate(pad,pad)
  ctx.fillStyle='#533d1f';ctx.filter='blur(6px)'
+ if(portrait){
+ // Project clusters from each crown onto the edges of the boards.
+ for(const [side,k,x,y,r] of canopy){
+ const unitScale=k*z,reach=unitScale*(x*.71-10)
+ const height=horizon+h*.062+unitScale*(y*1.55+x*.35)
+ ctx.globalAlpha=side===1?.67:.55
+ for(let i=0;i<7;i++){
+ const a=rand()*tau,d=r*unitScale*Math.sqrt(rand())*1.37
+ const xx=(side===1?0:w)+side*reach+d*cos(a),yy=height+d*sin(a)*1.25
+ const length=unitScale*(9+rand()*12)
+ ctx.beginPath();ctx.ellipse(xx,yy,length,length*.44,rand()*PI,0,tau);ctx.fill()
+ }
+ }
+ ctx.globalAlpha=1
+ return
+ }
  for(let i=0;i<90;i++){
  let x=i<50?w-rand()*w*.25:rand()*w*.26,y=i<50?horizon+rand()*h*.33:h*.87+rand()*h*.18
  ctx.beginPath();ctx.ellipse(x,y,18+rand()*38,7+rand()*8,rand()*3,0,tau);ctx.fill()}
