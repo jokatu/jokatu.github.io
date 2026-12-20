@@ -1259,10 +1259,22 @@ function collect(){
  }
  if(waiting){let next=waiting;waiting=null;bring(next);return}
  if(!cloves.length){remember(bulbKind);$('tip').textContent='一头剥完了，换一头';animate(1100,()=>{},start);return}
- skins=wraps;root.visible=true;
- if(wraps.length){settleWraps();animate(320,t=>root.scale.setScalar(bulbScale*(1-(1-t)**3)),()=>{busy=false;hint()});return}
- root.rotation.set(0,root.rotation.y,0);let a=root.rotation.y,target=-cloves[0].rotation.y,delta=Math.atan2(sin(target-a),cos(target-a))
- animate(320,t=>{root.scale.setScalar(bulbScale*(1-(1-t)**3));root.rotation.y=a+delta*t},()=>{busy=false;hint()})
+ skins=wraps
+ let a=root.rotation.y,delta=0
+ if(wraps.length)settleWraps()
+ else{
+ root.rotation.set(0,a,0)
+ let turn=-cloves[0].rotation.y-a
+ delta=Math.atan2(sin(turn),cos(turn))
+ }
+ // The new animation starts on the next frame. Keep the bulb hidden until then.
+ root.visible=false
+ root.scale.setScalar(0)
+ animate(320,t=>{
+ root.scale.setScalar(bulbScale*(1-(1-t)**3))
+ root.rotation.y=a+delta*t
+ root.visible=t>0
+ },()=>{busy=false;hint()})
  })
 }
 const ray=new T.Raycaster(),sight=new T.Raycaster()
