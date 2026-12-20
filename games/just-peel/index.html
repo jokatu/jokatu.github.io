@@ -1192,11 +1192,11 @@ function hint(){
 function arriveBulb(){
  const reduced=quietMotion.matches
  function pose(t){
- // Keep the first rendered frame small, including when start runs inside collect.
- let fall=Math.min(1,t/.59),settle=(t-.59)/.41
- let lift=reduced?0:t<.59?1.04*(1-fall*fall):.118*4*settle*Math.max(0,1-settle)
- let grow=reduced?.94+.06*t:1-(1-fall)**3
- let tilt=reduced?0:1-T.MathUtils.smoothstep(t,0,.79)
+ // Finish the turn and scale before contact. Only height changes during rebound.
+ let fall=Math.min(1,t/.64),settle=Math.max(0,(t-.64)/.36)
+ let lift=reduced?0:t<.64?.84*(1-fall*fall):.075*6.75*settle*(1-settle)**2
+ let grow=reduced?.94+.06*t:.87+.13*T.MathUtils.smoothstep(fall,0,.82)
+ let tilt=reduced?0:1-T.MathUtils.smoothstep(fall,0,.9)
  root.position.set(ox,oy+lift,0)
  root.rotation.set(.07*tilt,-.2-.34*tilt,-.115*tilt)
  root.scale.setScalar(bulbScale*grow)
@@ -1208,7 +1208,7 @@ function arriveBulb(){
  busy=true
  pose(0)
  // Limit elapsed time on slow frames while WebGL warms up.
- animate(reduced?150:620,pose,()=>{busy=false},48)
+ animate(reduced?150:510,pose,()=>{busy=false},48)
 
 }
 function start(){
