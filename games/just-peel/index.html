@@ -3470,7 +3470,7 @@ function popHusk(clove,dir,held){
  husk.rotateZ(dir*(.21*open+.75*falling))
  clove.position.copy(origin).addScaledVector(push,-.28*size*sin(t*PI)).addScaledVector(Y,.15*sin(t*PI))
  },()=>{
- activeHusks.delete(husk);scraps.push(husk);if(scraps.length>5)dispose(scraps.shift())
+ activeHusks.delete(husk);scraps.add(husk);restScrap(husk)
  })
 }
 
@@ -3714,7 +3714,7 @@ function noise(vol=.12,len=.15,ring=false,gain=1){
  let src=audio.createBufferSource();src.buffer=b;src.playbackRate.value=.91+R()*.18;src.connect(bus);src.start()
 }
 $('sound').onclick=()=>{mute=!mute;if(bus)bus.gain.value=mute?0:1;$('wave').setAttribute('d',mute?'M16 9L22 15M16 15L22 9':'M16 8Q20 12 16 16M19 5Q26 12 19 19');noise()}
-let H,W,unit,ox,oy,skins,cloves,focus,stem,drag,busy=false,animations=[],scraps=[]
+let H,W,unit,ox,oy,skins,cloves,focus,stem,drag,busy=false,animations=[],scraps=new Set()
 function resize(){
  table();renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight)
  unit=Math.min(innerHeight/8.35,innerWidth/5.5)
@@ -3759,19 +3759,34 @@ function arriveBulb(){
  },()=>{busy=false},40)
  },48)
 }
-function start(){
+function start(keepScraps=false){
  clearTimeout(noticeTimer);$('toast').classList.remove('show')
  gleam.hidden=true
  for(let o of groupQueue)dispose(o);groupQueue=[];joined=false;for(let o of activeHusks)dispose(o);activeHusks.clear()
 
  if(pair)pair.forEach(dispose);pair=null;if(waiting)dispose(waiting);waiting=null;pairLeft=0;
- if(focus)dispose(focus);drag=null;busy=false;animations=[];scraps.forEach(dispose);scraps=[];clear(root);clear(pile);bowlFloor=emptyBasin();root.visible=true;root.rotation.set(0,-.2,0);root.scale.setScalar(1);focus=null
+ if(focus)dispose(focus);drag=null;busy=false;animations=keepScraps?animations.filter(a=>a.scrap):[]
+ if(!keepScraps){scraps.forEach(dispose);scraps.clear()}
+ clear(root);clear(pile);bowlFloor=emptyBasin();root.visible=true;root.rotation.set(0,-.2,0);root.scale.setScalar(1);focus=null
  nextBulb();skins=wraps=[0,1,2].map(wrap);skins.forEach((o,i)=>o.userData.angle=i*tau/3+.12)
  stem=dryStem()
  skins.forEach(markEdge);stem.rotation.z=-.09;if(bulbKind===4)stem.visible=false;else if(bulbKind===5)stem.scale.set(.45,1,.45);hint();arriveBulb()
 }
 resize();start()
-function animate(ms,step,end=()=>{},maxStep=0){animations.push({ms,step,end,maxStep,time:performance.now()})}
+function animate(ms,step,end=()=>{},maxStep=0,scrap=false){animations.push({ms,step,end,maxStep,scrap,time:performance.now()})}
+function restScrap(o){
+ const hold=5000,fade=850,materials=new Map()
+ o.traverse(m=>{if(m.material)materials.set(m.material,m.material.opacity)})
+ animate(hold+fade,t=>{
+ const elapsed=t*(hold+fade)
+ if(elapsed<hold)return
+ const alpha=1-T.MathUtils.smoothstep(elapsed,hold,hold+fade)
+ for(const [mat,opacity] of materials){
+ if(!mat.transparent){mat.transparent=true;mat.needsUpdate=true}
+ mat.depthWrite=false;mat.opacity=opacity*alpha
+ }
+ },()=>{scraps.delete(o);dispose(o)},0,true)
+}
 
 function tear(o,dx,dy,k,point){
  const geo=o.geometry,p=geo.attributes.position,uv=geo.attributes.uv,arr=o.userData.orig
@@ -3803,7 +3818,7 @@ function tear(o,dx,dy,k,point){
 }
 function releaseWrap(o,dir){
  // Keep moving along the outward normal while the sheet gathers up.
- scene.attach(o);scraps.push(o)
+ scene.attach(o);scraps.add(o)
  let a=o.userData.angle,out=new V(sin(a),0,cos(a)).applyQuaternion(o.quaternion)
  let origin=o.position.clone(),rot=o.quaternion.clone(),side=Math.abs(out.x)>.22?Math.sign(out.x):dir
  let dest=new V(ox+side*(2.02+.27*R()),oy-1.22+.42*R(),1.2)
@@ -3813,16 +3828,16 @@ function releaseWrap(o,dir){
  o.scale.setScalar(shrink*bulbScale)
  o.position.copy(origin).addScaledVector(out,(1-shrink)*2.05).lerp(dest,blend)
  o.quaternion.copy(rot);o.rotateZ(side*drift*1.9);o.rotateX(drift*1.13)
- },()=>{if(scraps.length>5)dispose(scraps.shift())})
+ },()=>restScrap(o),0,true)
 }
 function fall(o,dir){
- scene.attach(o);scraps.push(o)
+ scene.attach(o);scraps.add(o)
  let rot=o.quaternion.clone(),from=o.position.clone(),s=o.scale.clone(),x=ox+dir*(1.72+R()*.58),y=oy-1.38+R()*.82
  animate(o.isGroup?930:760,t=>{
  if(o.isGroup)t=t*t*(3-2*t)
  o.position.lerpVectors(from,new V(x,y,.8),t);o.position.y+=sin(PI*t)*.45
  o.quaternion.copy(rot);o.rotateZ(dir*t*1.75);o.rotateX(1.2*t);o.scale.copy(s).multiplyScalar(1-.89*t)
- },()=>{if(scraps.length>5)dispose(scraps.shift())})
+ },()=>restScrap(o),0,true)
 }
 function select(o){
  skins=[]
@@ -3899,7 +3914,7 @@ function collect(){
  busy=false;prepare();hint();hover(skins[0]);return
  }
  if(waiting){let next=waiting;waiting=null;bring(next);return}
- if(!cloves.length){$('tip').textContent='一头剥完了，换一头';animate(1100,()=>{},start);return}
+ if(!cloves.length){$('tip').textContent='一头剥完了，换一头';animate(200,()=>{},()=>start(true));return}
  skins=wraps
  let a=root.rotation.y,delta=0
  if(wraps.length)settleWraps()
