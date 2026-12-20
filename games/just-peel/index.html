@@ -41,7 +41,7 @@ aside{bottom:5%}#hint{text-shadow:0 1px #ffe6bb;letter-spacing:1px}
 @media(max-width:370px){nav{gap:2px}button,#book{width:30px;height:30px}header small{display:none}}
 @media(max-width:720px){#cards{grid-template-columns:repeat(3,1fr)}#cards h3{font-size:15px}#cards span{font-size:11px}#cards svg{height:50px}} @media(max-width:540px){#cards{grid-template-columns:repeat(2,1fr)}} #cards{grid-template-columns:repeat(2,1fr)}#album{width:min(490px,94vw)}#cards svg{height:74px}#cards .locked svg{filter:grayscale(.7);opacity:.62}@media(max-height:640px){#cards svg{height:53px}#cards section{padding:4px}} 
 #gleam{pointer-events:none;transform:translate(-50%,-50%)} #sharePanel{width:min(790px,95vw);max-height:94dvh;padding:18px;background:linear-gradient(140deg,#fffae9,#f6e8c7);overflow:auto}
-#sharePanel[open]{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(280px,1fr);gap:22px;align-items:center}
+#sharePanel[open]{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(280px,1fr);gap:22px;align-items:start}
 #sharePanel button{height:40px;font-size:14px;gap:6px;line-height:1.3}
 #sharePanel button:hover{filter:brightness(1.08)}
 #sharePanel .light{background:#fff9ea;color:#61442c;border-color:#e0cba5}
@@ -50,7 +50,7 @@ aside{bottom:5%}#hint{text-shadow:0 1px #ffe6bb;letter-spacing:1px}
 #sharePanel .shareTop{display:flex;align-items:center;justify-content:space-between}
 #sharePanel .close{width:32px;height:32px;font-size:22px}
 #sharePanel p{font-size:13px;line-height:1.55;margin:10px 0;color:#7b5b40}
-#sharePanel main{padding:6px 6px 0 0;min-width:0}
+#sharePanel main{padding-right:6px;min-width:0}
 #sharePanel hr{border:none;border-top:1px solid #dabf8a88;margin:16px 0}
 #sharePanel label{font-weight:bold;font-size:14px;cursor:pointer}
 #poster{position:static;display:block;width:100%;height:auto;border-radius:16px;box-shadow:0 3px 12px #63411532;touch-action:manipulation;cursor:pointer}
