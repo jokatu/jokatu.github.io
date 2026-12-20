@@ -501,15 +501,20 @@ function seat(g,dx,dy,scale){
  g.position.set(ox+dx,oy+dy,0)
  g.rotation.set(.36,-.38,1.29,'YZX');g.scale.setScalar(scale)
 }
-function setPair(){
- seat(pair[0],-.37,.02,1.09)
- seat(pair[1],.61,-.11,1.09)
+// Both cloves share this offset in the large clove's local coordinates.
+const pairSeat=new V(.18,-.784,.34)
+function setPair(scale=1.09){
+ seat(pair[0],-.37,.02,scale);pair[0].rotateX(-.24)
+ pair[1].scale.setScalar(scale)
+ pair[1].quaternion.copy(pair[0].quaternion)
+ pair[1].position.copy(pairSeat).multiplyScalar(scale).applyQuaternion(pair[0].quaternion).add(pair[0].position)
 }
 function bring(g){
 
  focus=g;skins=g.userData.parts
  let start=g.position.clone(),scale=g.scale.x,q=g.quaternion.clone()
  let aim=new T.Quaternion().setFromEuler(new T.Euler(.32,-.68,.92,'YZX'))
+ if(g.userData.pairedLarge)aim.multiply(new T.Quaternion().setFromAxisAngle(X,-.85))
  animate(320,t=>{
  let k=1-(1-t)**3
  g.position.lerpVectors(start,root.position,k);g.scale.setScalar(scale+(1.35-scale)*k);g.quaternion.slerpQuaternions(q,aim,k)
@@ -997,9 +1002,31 @@ function completePeel(){
  showGleam(t,target.clone().project(cam),radius)
  },()=>{gleam.hidden=true;collect()})
 }
-function single(id,variation=[1,1,0],sector=null){
+// Trace the small clove's contact face in cross-sections. Round the margins
+// so the surrounding flesh blends smoothly into its imprint.
+function pairImprint(small){
+ let rows=[],scale=small.userData.flesh.scale
+ for(let i=0;i<=56;i++){
+ let [x,y,z]=small.userData.point(PI/2,i/56,1)
+ let depth=small.userData.point(0,i/56,1)[2]
+ rows.push([pairSeat.x+x*scale.x,pairSeat.y+y*scale.y,depth*scale.z])
+ }
+ return (x,y,z)=>{
+ if(y>=0||Math.abs(z-pairSeat.z)>.5)return 0
+ let best=0
+ for(let [cx,cy,r] of rows){
+ let dx=x-cx
+ if(Math.abs(dx)>.36)continue
+ let distance=cy+.045-y-.85*(z-pairSeat.z)**2/(r+.085)-3.7*dx*dx
+ best=Math.max(best,distance)
+ }
+ return (best<.09?best*best/.18:best-.045)*T.MathUtils.smoothstep(-y,0,.25)
+ }
+}
+function single(id,variation=[1,1,0],sector=null,mate=null){
  let kind=types[id].slice();kind[4]*=variation[0];kind[5]*=variation[1]
  let g=sector||group(scene),parts=[];g.userData.point=point
+ const imprint=mate?pairImprint(mate):null;g.userData.pairedLarge=!!mate
  // The stem end is at t=1. A curved ridge joins the small heel to the paper tip.
  function point(a,t,s){
  if(sector){
@@ -1027,6 +1054,7 @@ function single(id,variation=[1,1,0],sector=null){
  let rad=profile(t,[.35,.733,.916,1.015,1.049,1.04,.965,.82,.61,.32,0])
  x=1.04-2.30*v;y=rad*b;z=rad*c
  }
+ if(imprint)y+=imprint(x*kind[4],y*kind[5],z*kind[5])/kind[5]
  if(s){
  let w=(.026+.005*sin(a*43+t*4)+.003*sin(a*77-t*9))*(1-.84*(1-t)**18)
  x+=.003*(1-t)-.04*q*q
@@ -1238,9 +1266,10 @@ function select(o){
  dispose(o);root.visible=false;root.scale.setScalar(1)
 
  if(mate){
- dispose(mate);pair=[single(2),single(1)];pairLeft=2;setPair()
+ dispose(mate);let small=single(1)
+ pair=[single(2,[1,1,0],null,small),small];pairLeft=2;setPair()
  $('tip').textContent='大小双瓣 · 按住任意一瓣，向两侧掰开';$('dots').innerHTML=''
- animate(260,t=>pair.forEach(g=>g.scale.setScalar(.15+.94*(1-(1-t)**3))),()=>busy=false)
+ animate(260,t=>setPair(.15+.94*(1-(1-t)**3)),()=>busy=false)
  }else{
  let g=single(o.userData.id,o.userData.variation);seat(g,0,0,.23);bring(g)
  }
@@ -1631,6 +1660,7 @@ function frame(now){
 }
 requestAnimationFrame(frame)
 })()
+
 
 
 
