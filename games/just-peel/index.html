@@ -1189,6 +1189,28 @@ function hint(){
  let n=focus?(focus.userData.id===1?3:N):skins.length?3:bulbTotal
  $('dots').innerHTML=Array.from({length:n},(_,i)=>'<i class="'+(i<n-(skins.length||cloves.length)?'done':'')+'"></i>').join('')
 }
+function arriveBulb(){
+ const reduced=quietMotion.matches
+ function pose(t){
+ // Keep the first rendered frame small, including when start runs inside collect.
+ let fall=Math.min(1,t/.59),settle=(t-.59)/.41
+ let lift=reduced?0:t<.59?1.04*(1-fall*fall):.118*4*settle*Math.max(0,1-settle)
+ let grow=reduced?.94+.06*t:1-(1-fall)**3
+ let tilt=reduced?0:1-T.MathUtils.smoothstep(t,0,.79)
+ root.position.set(ox,oy+lift,0)
+ root.rotation.set(.07*tilt,-.2-.34*tilt,-.115*tilt)
+ root.scale.setScalar(bulbScale*grow)
+ root.visible=grow>0
+ shadow.material.opacity=.55*grow*(1-.45*lift)
+ contact.material.opacity=.65*grow*Math.exp(-4*lift)
+ shadow.scale.set(5.4+.55*lift,1.55+.26*lift,1)
+ }
+ busy=true
+ pose(0)
+ // Limit elapsed time on slow frames while WebGL warms up.
+ animate(reduced?150:620,pose,()=>{busy=false},48)
+
+}
 function start(){
  clearTimeout(noticeTimer);$('toast').classList.remove('show')
  gleam.hidden=true
@@ -1198,10 +1220,10 @@ function start(){
  if(focus)dispose(focus);drag=null;busy=false;animations=[];scraps.forEach(dispose);scraps=[];clear(root);clear(pile);root.visible=true;root.rotation.set(0,-.2,0);root.scale.setScalar(1);focus=null
  nextBulb();skins=wraps=[0,1,2].map(wrap);skins.forEach((o,i)=>o.userData.angle=i*tau/3+.12)
  stem=dryStem()
- skins.forEach(markEdge);stem.rotation.z=-.09;if(bulbKind===4)stem.visible=false;else if(bulbKind===5)stem.scale.set(.45,1,.45);hint()
+ skins.forEach(markEdge);stem.rotation.z=-.09;if(bulbKind===4)stem.visible=false;else if(bulbKind===5)stem.scale.set(.45,1,.45);hint();arriveBulb()
 }
 $('reset').onclick=()=>{start();noise()};resize();start()
-function animate(ms,step,end=()=>{}){animations.push({ms,step,end,time:performance.now()})}
+function animate(ms,step,end=()=>{},maxStep=0){animations.push({ms,step,end,maxStep,time:performance.now()})}
 
 function tear(o,dx,dy,k,point){
  const geo=o.geometry,p=geo.attributes.position,uv=geo.attributes.uv,arr=o.userData.orig
@@ -1653,6 +1675,12 @@ function frame(now){
  }
 
  for(let a of [...animations]){
+ if(a.maxStep){
+ let elapsed=Math.max(0,now-a.time)
+ let advanced=Math.min(elapsed,(a.elapsed||0)+a.maxStep)
+ a.time+=elapsed-advanced
+ a.elapsed=advanced
+ }
  let t=Math.min(1,Math.max(0,(now-a.time)/a.ms));a.step(t)
  if(t===1){animations.splice(animations.indexOf(a),1);a.end()}
  }
