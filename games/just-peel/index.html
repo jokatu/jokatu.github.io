@@ -1209,27 +1209,22 @@ function hint(){
 }
 function arriveBulb(){
  const reduced=quietMotion.matches
- let landed=false
- function pose(t){
- if(!landed&&t>=(reduced?1:.64)){landed=true;tableThud()}
- // Finish the turn and scale before contact. Only height changes during rebound.
- let fall=Math.min(1,t/.64),settle=Math.max(0,(t-.64)/.36)
- let lift=reduced?0:t<.64?.84*(1-fall*fall):.075*6.75*settle*(1-settle)**2
- let grow=reduced?.94+.06*t:.87+.13*T.MathUtils.smoothstep(fall,0,.82)
- let tilt=reduced?0:1-T.MathUtils.smoothstep(fall,0,.9)
+ busy=true
+ root.rotation.set(0,-.2,0)
+ root.scale.setScalar(bulbScale)
+ function pose(lift){
  root.position.set(ox,oy+lift,0)
- root.rotation.set(.07*tilt,-.2-.34*tilt,-.115*tilt)
- root.scale.setScalar(bulbScale*grow)
- root.visible=grow>0
- shadow.material.opacity=.55*grow*(1-.45*lift)
- contact.material.opacity=.65*grow*Math.exp(-4*lift)
+ shadow.material.opacity=.55*(1-.45*lift)
+ contact.material.opacity=.65*Math.exp(-2*lift)
  shadow.scale.set(5.4+.55*lift,1.55+.26*lift,1)
  }
- busy=true
- pose(0)
- // Limit elapsed time on slow frames while WebGL warms up.
- animate(reduced?150:510,pose,()=>{busy=false},48)
-
+ if(reduced){pose(0);tableThud();busy=false;return}
+ // Render contact before starting one short, shallow arc.
+ pose(.56)
+ animate(250,t=>pose(.56*(1-t*t)),()=>{
+ tableThud()
+ animate(120,t=>pose(.035*4*t*(1-t)),()=>{busy=false},40)
+ },48)
 }
 function start(){
  clearTimeout(noticeTimer);$('toast').classList.remove('show')
@@ -1242,7 +1237,7 @@ function start(){
  stem=dryStem()
  skins.forEach(markEdge);stem.rotation.z=-.09;if(bulbKind===4)stem.visible=false;else if(bulbKind===5)stem.scale.set(.45,1,.45);hint();arriveBulb()
 }
-$('reset').onclick=()=>{start();noise()};resize();start()
+$('reset').onclick=()=>{effectsReady();start()};resize();start()
 function animate(ms,step,end=()=>{},maxStep=0){animations.push({ms,step,end,maxStep,time:performance.now()})}
 
 function tear(o,dx,dy,k,point){
