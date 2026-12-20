@@ -3654,6 +3654,19 @@ function tableThud(){
  const src=audio.createBufferSource()
  src.buffer=b;src.playbackRate.value=.97+.06*R();src.connect(bus);src.start()
 }
+function pickPop(){
+ if(!effectsReady())return
+ const rate=audio.sampleRate,buf=audio.createBuffer(1,Math.ceil(.15*rate),rate)
+ const samples=buf.getChannelData(0)
+ // One rounded pluck, rising into G4 without a second attack.
+ for(let i=0;i<samples.length;i++){
+ const t=i/rate,phase=tau*(392*t-1.86*(1-Math.exp(-86*t)))
+ const envelope=(1-Math.exp(-420*t))*Math.exp(-36*t)*(1-t/.15)
+ samples[i]=.022*envelope*(sin(phase)+.17*sin(2*phase)*Math.exp(-26*t)+.055*sin(3*phase)*Math.exp(-48*t))
+ }
+ const src=audio.createBufferSource()
+ src.buffer=buf;src.connect(bus);src.start()
+}
 function celebrate(){
  if(!effectsReady())return
  // Soft G4 to C5, with a rounded attack and a gently lifted second note.
@@ -4047,7 +4060,7 @@ function release(e){
  drag=null;view.style.cursor='grab';let o=b.o
  if(!o){
  if(pair){if(b.pick&&b.d>.25&&e.type!=='pointercancel')split(b);else setPair();return}
- if(b.pick&&b.motion<=.055&&e.type==='pointerup'){noise(.22,.23,false,.42);select(b.pick)}
+ if(b.pick&&b.motion<=.055&&e.type==='pointerup'){pickPop();select(b.pick)}
  return
  }
  if(e.type==='pointercancel'||b.d<(focus?.18:.4)){
