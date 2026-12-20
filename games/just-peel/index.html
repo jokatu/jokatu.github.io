@@ -4098,6 +4098,7 @@ view.onlostpointercapture=e=>{
 }
 const card=$('sharePanel'),poster=$('poster'),ink=poster.getContext('2d'),msg=$('shareMsg')
 const pageURL='https://jokatu.github.io/games/just-peel/'
+let posterQR
 function refreshQR(){
  const url=pageURL,panel=$('scanGame'),img=$('gameQR')
  panel.hidden=true
@@ -4115,6 +4116,7 @@ function refreshQR(){
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
  if(code.isDark(y,x))ctx.fillRect((x+4)*tile,(y+4)*tile,tile,tile)
  }
+ posterQR={canvas,size:(n+8)*2.5}
  img.src=canvas.toDataURL()
  panel.hidden=false
  }catch{msg.textContent='二维码生成失败，请使用「复制链接」。'}
@@ -4228,6 +4230,15 @@ function drawCard(t,show){
  }
  }
  label(score?'慢 慢 剥   ·   慢 慢 过':'一 起 来 剥 第 一 瓣',270,687,'bold 18px KaiTi,serif','#6a472c')
+ if(show&&posterQR){
+ const {canvas,size}=posterQR
+ const x=518-size,y=674-size
+ ink.fillStyle='#fff'
+ ink.beginPath();ink.roundRect(x-3,y-3,size+6,size+24,9);ink.fill()
+ ink.imageSmoothingEnabled=false
+ ink.drawImage(canvas,x,y,size,size)
+ label('扫码一起剥',x+size/2,688,'bold 13px KaiTi,serif','#6a472c')
+ }
  ink.restore()
 }
 function freeze(t=currentTime){
