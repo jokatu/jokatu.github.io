@@ -3121,13 +3121,17 @@ function bring(g){
  g.position.lerpVectors(start,root.position,k);g.scale.setScalar(scale+(1.35-scale)*k);g.quaternion.slerpQuaternions(q,aim,k)
  },()=>{if(!skins.length){completePeel();return}busy=false;prepare();hint()})
 }
+function waitingSpot(side){
+ const inset=Math.max(0,Math.min(.72,(H-W)*.35,3.53-W/2))
+ return new V(ox+side*(2.16-inset),oy+1.36+inset*.85,0)
+}
 function split(b){
- busy=true;noise(.24,.22)
+ busy=true;noise(.24,.22,false,.25)
  let first=b.pick,other=pair.find(o=>o!==first)
  waiting=other;pair=null
  let a=other.position.clone(),scale=other.scale.x,side=first.userData.id===2?1:-1
  animate(330,t=>{
- other.position.lerpVectors(a,new V(ox+side*2.16,oy+1.36,0),t)
+ other.position.lerpVectors(a,waitingSpot(side),t)
  other.scale.setScalar(scale+((side===1?.95:.52)-scale)*t)
  },()=>bring(first))
 }
@@ -3797,7 +3801,7 @@ function resize(){
  Object.assign(cam,{left:-W/2,right:W/2,top:H/2,bottom:-H/2});cam.updateProjectionMatrix()
  let narrow=W<8.6
  ox=narrow?0:-.52;oy=narrow?-.06:-.43
- root.position.set(ox,oy,0);if(joined&&!busy)trioLayout();else if(focus&&!busy&&!focus.userData.ringPoint)focus.position.copy(root.position);if(pair&&!busy)setPair();if(waiting&&!busy)waiting.position.set(ox+(waiting.userData.id===1?1:-1)*2.16,oy+1.36,0);bowl.position.set(narrow?W*.32:Math.min(W*.34,3.55),narrow?-H*.29:-2.1,0)
+ root.position.set(ox,oy,0);if(joined&&!busy)trioLayout();else if(focus&&!busy&&!focus.userData.ringPoint)focus.position.copy(root.position);if(pair&&!busy)setPair();if(waiting)waiting.position.copy(waitingSpot(waiting.userData.id===1?1:-1));bowl.position.set(narrow?W*.32:Math.min(W*.34,3.55),narrow?-H*.29:-2.1,0)
  bowl.scale.setScalar(narrow?.59:.92)
 }
 onresize=resize;
