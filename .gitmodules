@@ -1,4 +1,0 @@
-[submodule "themes/hugo-blog-awesome"]
-	path = themes/hugo-blog-awesome
-	url = https://github.com/jokatu/hugo-blog-awesome.git
-	branch = main
