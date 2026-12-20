@@ -2999,7 +2999,7 @@ function playSong(){
  }
  musicCtx.resume()
  song.play().catch(()=>{})
- musicGain.gain.setTargetAtTime(.061,musicCtx.currentTime,.5)
+ musicGain.gain.setTargetAtTime(.086,musicCtx.currentTime,.5)
 }
 view.addEventListener('pointerdown',()=>{if(!song||song.paused||musicCtx.state==='suspended')playSong()})
 $('music').onclick=()=>{
@@ -3602,7 +3602,7 @@ function noise(vol=.12,len=.15,ring=false){
  for(let j=0;j<count;j++){
  let offset=Math.floor(rate*(j===0?0:len*(.08+.56*R())))
  let pitch=560+R()*1260,decay=55+R()*88,z=0,v=0
- let amplitude=(crack?.091:vol>.12?.044:.027)*(j===0?1:.38+.32*R())
+ let amplitude=(crack?.091:vol>.12?.031:.027)*(j===0?1:.38+.32*R())
  for(let i=offset;i<data.length;i++){
  let t=(i-offset)/rate
  z+=.30*(2*R()-1-z);v+=.22*(z-v)
