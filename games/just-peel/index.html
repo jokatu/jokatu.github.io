@@ -17,7 +17,7 @@ dialog{border:none;border-radius:26px;background:#fff8e9;color:inherit;padding:3
 @media(max-width:520px){#hint{font-size:14px;letter-spacing:0}} #wood{opacity:1;mix-blend-mode:normal}#leaves{width:auto;height:auto;opacity:.14;pointer-events:none;animation:breeze 9s ease-in-out infinite alternate}
 @keyframes breeze{to{transform:translate(-16px,6px) rotate(.9deg)}}
 @keyframes portraitBreeze{from{transform:translate(-1vw,0)}to{transform:translate(1vw,4px)}}
-@media(orientation:portrait){#leaves{animation-name:portraitBreeze}}
+@media(orientation:portrait){#leaves{animation-name:portraitBreeze;opacity:.36}}
 @media(prefers-reduced-motion:reduce){#leaves{animation:none}}
 header{top:3%;left:3.5%;right:3.5%}
 header>div{background:#fff4d8ee;border-radius:7px 17px 9px 17px;box-shadow:0 3px 12px #2d241931;padding:9px 16px;transform:rotate(-2deg);position:relative}
@@ -2579,7 +2579,7 @@ function table(wood=$('wood'),c=wood.getContext('2d'),w=innerWidth,h=innerHeight
  oval(xx,yy,10+rand()*16,4+rand()*5,greens[Math.floor(rand()*4)],r)
  }
  }
- const portrait=h>w,canopy=[]
+ const portrait=h>w
  if(portrait){
  // Curved, tapered limbs. All dimensions, including leaves, use one scale.
  const size=Math.min(L/385,1.24)
@@ -2597,7 +2597,7 @@ function table(wood=$('wood'),c=wood.getContext('2d'),w=innerWidth,h=innerHeight
  c.strokeStyle='#876139';c.lineWidth=r*.14;c.stroke()
  }
  function tuft(x,y,r){
- canopy.push([side,k,x,y,r])
+
  const pal=['#415936','#566c37','#718440','#91a544','#abba52','#d1cf65']
  for(let i=0;i<54;i++){
  const a=next()*tau,d=Math.sqrt(next()),dx=r*d*cos(a),dy=r*.78*d*sin(a)
@@ -2649,6 +2649,20 @@ function table(wood=$('wood'),c=wood.getContext('2d'),w=innerWidth,h=innerHeight
  for(let r=1;r<28;r+=3){c.beginPath();c.ellipse(0,0,r*2,r,0,0,tau);c.strokeStyle='#89441226';c.lineWidth=1.6;c.stroke()}c.restore()
  }
  for(let i=0;i<w*h*.055;i++)rect(rand()*w,rand()*h,1,1,rand()<.5?'#4e371112':'#fffde82e')
+ // Paint the broad light once, behind the moving leaf shadows.
+ function daylight(x,y,rx,ry,angle,tint){
+ c.save();c.translate(x,y);c.rotate(angle);c.scale(rx,ry)
+ const light=c.createRadialGradient(0,0,0,0,0,1)
+ light.addColorStop(0,tint);light.addColorStop(1,tint.slice(0,7)+'00')
+ rect(-1,-1,2,2,light);c.restore()
+ }
+ daylight(w*.14,horizon*.16,Math.min(w*.57,h*.48),horizon*.93,-.3,'#fff2ae77')
+ c.save();c.beginPath();c.rect(0,horizon,w,h-horizon);c.clip()
+ daylight(w*.85,h*.42,w*.51,h*.36,.38,'#75422b36')
+ daylight(w*.31,h*.57,Math.min(w*.94,h*.87),h*.22,.48,'#fff1ac96')
+ daylight(w*.12,h*.46,w*.47,h*.095,.48,'#fff6c35e')
+ daylight(w*.96,h*.87,w*.65,h*.55,0,'#85432a44')
+ c.restore()
  // Leave the whole blurred border outside the viewport through the breeze.
  let pad=Math.ceil(16+Math.hypot(w,h)*.009+24)
  let ctx=shade.getContext('2d')
@@ -2656,28 +2670,37 @@ function table(wood=$('wood'),c=wood.getContext('2d'),w=innerWidth,h=innerHeight
  shade.style.inset=(-pad)+'px auto auto '+(-pad)+'px'
  ctx.translate(pad,pad)
  if(portrait){
- // Feather each patch directly, including on mobile canvases without filter support.
+ // A single pool of shade broken by soft sunlight through the canopy.
+ const size=Math.min(w/393,h/760)
  ctx.save()
- for(const [side,k,x,y,r] of canopy){
- const unitScale=k*z,reach=unitScale*(x*.48-14)
- const height=horizon+h*.062+unitScale*(y*1.55+x*.35)
- ctx.globalAlpha=side===1?.54:.45
- for(let i=0;i<7;i++){
- const a=rand()*tau,d=r*unitScale*Math.sqrt(rand())*1.37
- const xx=(side===1?0:w)+side*reach+d*cos(a),yy=height+d*sin(a)*1.25
- const length=unitScale*(12+rand()*13)+11
- ctx.save();ctx.translate(xx,yy);ctx.rotate(rand()*PI);ctx.scale(length,length*.68)
- const feather=ctx.createRadialGradient(0,0,0,0,0,1)
- feather.addColorStop(0,'#533d1f');feather.addColorStop(.48,'#533d1f85');feather.addColorStop(1,'#533d1f00')
- ctx.fillStyle=feather;ctx.fillRect(-1,-1,2,2);ctx.restore()
+ ctx.translate(0,horizon)
+ ctx.scale(size,size)
+ function pool(x,y,rx,ry,angle,color,strength){
+ ctx.save()
+ ctx.translate(x,y);ctx.rotate(angle);ctx.scale(rx,ry)
+ const glow=ctx.createRadialGradient(0,0,0,0,0,1)
+ glow.addColorStop(0,color+'ff')
+ glow.addColorStop(.36,color+'be')
+ glow.addColorStop(.74,color+'36')
+ glow.addColorStop(1,color+'00')
+ ctx.globalAlpha=strength;ctx.fillStyle=glow;ctx.fillRect(-1,-1,2,2)
+ ctx.restore()
  }
- }
- ctx.globalAlpha=1
+ pool(-20,89,171,103,-.42,'#593c25',.83)
+ pool(10,139,82,49,-.85,'#543820',.58)
+ pool(96,42,91,45,-.16,'#704632',.54)
+ const light=[[2,40,24,11,.15],[21,67,30,14,-.13],[42,72,17,10,-.45],
+ [48,31,17,11,.18],[79,43,30,14,.42],[107,35,18,9,.1],
+ [68,92,31,14,-.33],[96,78,17,9,-.47],[4,105,20,10,.3],
+ [26,117,14,9,.15],[51,136,29,14,-.52],[8,158,33,16,-.24]]
+ ctx.globalCompositeOperation='destination-out'
+ for(const spot of light)pool(...spot,'#ffffff',1)
+ ctx.globalCompositeOperation='source-over'
+ for(const spot of light)pool(...spot,'#fff1b7',.79)
+ ctx.restore()
+ ctx.save()
  ctx.globalCompositeOperation='destination-in'
- const sides=ctx.createLinearGradient(0,0,w,0)
- for(const [p,a] of [[0,.94],[.09,.76],[.22,0],[.81,0],[.93,.65],[1,.9]])sides.addColorStop(p,'rgba(0,0,0,'+a+')')
- ctx.fillStyle=sides;ctx.fillRect(-pad,-pad,w+2*pad,h+2*pad)
- const edge=ctx.createLinearGradient(0,horizon+6,0,horizon+40)
+ const edge=ctx.createLinearGradient(0,horizon+4,0,horizon+36*size)
  edge.addColorStop(0,'transparent');edge.addColorStop(1,'black')
  ctx.fillStyle=edge;ctx.fillRect(-pad,-pad,w+2*pad,h+2*pad)
  ctx.restore()
@@ -2690,9 +2713,9 @@ function table(wood=$('wood'),c=wood.getContext('2d'),w=innerWidth,h=innerHeight
 }
 const renderer=new T.WebGLRenderer({canvas:view,alpha:true,antialias:true}),scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,4,-4,.1,80)
 cam.position.set(0,8,20);cam.lookAt(0,0,0)
-scene.add(new T.HemisphereLight(0xfff7f1,0xffe1da,1.82))
-function light(x,y,z,p){let l=new T.DirectionalLight(0xfffaf3,p);l.position.set(x,y,z);scene.add(l)}
-light(-5,7,4,1.7);light(3,4,-4,2.1)
+scene.add(new T.HemisphereLight(0xfff9f6,0xffe4db,1.22))
+function light(x,y,z,p,color){let l=new T.DirectionalLight(color,p);l.position.set(x,y,z);scene.add(l)}
+light(-7,7,4,2.92,0xffebce);light(3,4,-4,1.72,0xfffbf4)
 const group=parent=>{let g=new T.Group();parent.add(g);return g},root=group(scene),bowl=group(scene),pile=group(bowl)
 function mesh(parent,g,color,props={}){
  let o=new T.Mesh(g,new T.MeshStandardMaterial({color,side:T.DoubleSide,...props}));parent.add(o);return o
@@ -2737,10 +2760,10 @@ function groundShadows(){
  const x=(left+right)/2,y=(bottom-.09*r)/Y.y-lift
  const alpha=fade*Math.min(1,r*1.9)*(whole?1:.8)
  soft.visible=near.visible=alpha>.001
- soft.position.set(x+.25*r,y,0);near.position.set(x,y,0)
+ soft.position.set(x+.62*r,y,0);near.position.set(x,y,0)
  soft.scale.set(w,1.45*r+.18*lift,1);near.scale.set(w*.67,.81*r,1)
- soft.material.opacity=.48*alpha*Math.exp(-.7*lift)
- near.material.opacity=.55*alpha*Math.exp(-2*lift)
+ soft.material.opacity=.62*alpha*Math.exp(-.7*lift)
+ near.material.opacity=.63*alpha*Math.exp(-2*lift)
  }
  if(root.visible)stamp(root,true)
  // Direct children include the parked half during a split, but not cloves in the bowl.
