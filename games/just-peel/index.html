@@ -89,10 +89,9 @@ aside{bottom:5%}#hint{text-shadow:0 1px #ffe6bb;letter-spacing:1px}
 <button id="book" title="大蒜图鉴"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg><span>图鉴</span></button>
 <button id="music" title="音乐"><svg viewBox="0 0 24 24"><path d="M8 17V6L20 3V15M8 10L20 7"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg></button>
 <button id="sound" title="开关音效"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="wave" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg></button>
-<button id="reset" title="换一头蒜"><svg viewBox="0 0 24 24"><path d="M4 10A8 8 0 1 1 5 17M4 4V10H10"/></svg></button>
 <button onclick="document.querySelector('dialog').showModal()" title="怎么玩"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9C9 5 16 5 15 9C15 11 12 11 12 13.5M12 17h.1"/></svg></button></nav></header>
 <aside><div id="hint"><svg viewBox="0 0 24 24"><path d="M8 13V4a1.6 1.6 0 013.2 0v6-2a1.6 1.6 0 013.2 0v3-2a1.6 1.6 0 013.2 0v3-1a1.6 1.6 0 013.2 0v4q0 7-7 7h-1q-3 0-5-3l-4-6q-1-3 2-2l3 3"/></svg><span id="tip"></span></div><div id="dots"></div></aside>
-<dialog><strong>慢慢剥</strong><p>捏住蒜梗周围的外皮向外撕。蒜瓣一露出来就可以轻点取出，剩下的外皮会保留。选中蒜瓣后，捏住靠近蒜根截面的薄皮（约占蒜瓣长度的 22.5%），顺着蒜瓣往下拉。沿着根边轻拉，有时只撕下一条，有时旁边的皮也会跟着起来。撕开的缺口会挡住连剥。剥干净后，蒜肉会自动入碗。</p><p>在其他位置上下左右拖动，可以转动视角。转到背面就能找到剩下的薄皮。右上角的圆箭头可以换一头蒜，累计数量会保留。</p><p>两三瓣相连时，捏住其中一瓣靠近蒜根的薄皮，慢慢把皮提起来。有时，后面一两瓣的皮也会跟着脱下来。若底部还剩薄皮，转动蒜瓣捏住撕掉。</p><p>遇到靠在一起的大小双瓣，按住一瓣向外掰开。先剥手里这瓣，再剥另一瓣，两瓣分别入碗。普通蒜有八瓣，独头蒜只有一瓣，复瓣蒜分内外两层，大象蒜有四个大瓣。每头蒜第一次撕开外皮时，图鉴就会记录品种和数量。音符控制背景音乐，喇叭控制剥蒜音效。</p><button onclick="this.parentNode.close()">继续剥</button></dialog>
+<dialog><strong>慢慢剥</strong><p>捏住蒜梗周围的外皮向外撕。蒜瓣一露出来就可以轻点取出，剩下的外皮会保留。选中蒜瓣后，捏住靠近蒜根截面的薄皮（约占蒜瓣长度的 22.5%），顺着蒜瓣往下拉。沿着根边轻拉，有时只撕下一条，有时旁边的皮也会跟着起来。撕开的缺口会挡住连剥。剥干净后，蒜肉会自动入碗。</p><p>在其他位置上下左右拖动，可以转动视角。转到背面就能找到剩下的薄皮。</p><p>两三瓣相连时，捏住其中一瓣靠近蒜根的薄皮，慢慢把皮提起来。有时，后面一两瓣的皮也会跟着脱下来。若底部还剩薄皮，转动蒜瓣捏住撕掉。</p><p>遇到靠在一起的大小双瓣，按住一瓣向外掰开。先剥手里这瓣，再剥另一瓣，两瓣分别入碗。普通蒜有八瓣，独头蒜只有一瓣，复瓣蒜分内外两层，大象蒜有四个大瓣。每头蒜第一次撕开外皮时，图鉴就会记录品种和数量。音符控制背景音乐，喇叭控制剥蒜音效。</p><button onclick="this.parentNode.close()">继续剥</button></dialog>
 <dialog id="album"><h2>大蒜图鉴</h2><p id="summary"></p><div id="cards"></div><button onclick="this.parentNode.close()">回到小院</button></dialog><div id="toast" role="status"></div><dialog id="sharePanel" aria-labelledby="shareTitle">
 <canvas id="poster" width="1080" height="1440" aria-label="我的剥蒜纪念照"></canvas>
 <main>
@@ -1237,7 +1236,7 @@ function start(){
  stem=dryStem()
  skins.forEach(markEdge);stem.rotation.z=-.09;if(bulbKind===4)stem.visible=false;else if(bulbKind===5)stem.scale.set(.45,1,.45);hint();arriveBulb()
 }
-$('reset').onclick=()=>{effectsReady();start()};resize();start()
+resize();start()
 function animate(ms,step,end=()=>{},maxStep=0){animations.push({ms,step,end,maxStep,time:performance.now()})}
 
 function tear(o,dx,dy,k,point){
