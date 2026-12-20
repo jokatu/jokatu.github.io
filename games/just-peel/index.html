@@ -13,7 +13,7 @@ aside{position:fixed;bottom:8%;width:100%;flex-direction:column;pointer-events:n
 #hint{gap:10px;font-weight:bold;letter-spacing:2px;font-size:17px}#dots{margin-top:16px;display:flex;gap:9px}i{width:8px;height:8px;border-radius:50%;background:#9a6c4640}i.done{background:#875437}
 dialog{border:none;border-radius:26px;background:#fff8e9;color:inherit;padding:30px;width:min(370px,90vw);line-height:1.9}dialog::backdrop{background:#40241045;backdrop-filter:blur(5px)}dialog button{width:100%;background:#686f4c;color:white;font:inherit}
 @media(max-width:600px){strong{font-size:24px}small{font-size:8px;letter-spacing:2px}nav{gap:5px}button,#stats{width:36px;height:36px}#stats{width:auto;padding:0 10px;gap:4px;margin:0}#stats span{display:none}b{font-size:18px}svg{width:19px}}
-@media(max-width:520px){#hint{font-size:14px;letter-spacing:0}} #wood{opacity:1;mix-blend-mode:normal}#leaves{width:100%;height:100%;opacity:.14;pointer-events:none;animation:breeze 9s ease-in-out infinite alternate}
+@media(max-width:520px){#hint{font-size:14px;letter-spacing:0}} #wood{opacity:1;mix-blend-mode:normal}#leaves{width:auto;height:auto;opacity:.14;pointer-events:none;animation:breeze 9s ease-in-out infinite alternate}
 @keyframes breeze{to{transform:translate(-16px,6px) rotate(.9deg)}}
 @media(prefers-reduced-motion:reduce){#leaves{animation:none}}
 header{top:3%;left:3.5%;right:3.5%}
@@ -219,7 +219,12 @@ function table(wood=$('wood'),c=wood.getContext('2d'),w=innerWidth,h=innerHeight
  for(let r=1;r<28;r+=3){c.beginPath();c.ellipse(0,0,r*2,r,0,0,tau);c.strokeStyle='#89441226';c.lineWidth=1.6;c.stroke()}c.restore()
  }
  for(let i=0;i<w*h*.055;i++)rect(rand()*w,rand()*h,1,1,rand()<.5?'#4e371112':'#fffde82e')
- let ctx=shade.getContext('2d');shade.width=w;shade.height=h
+ // Leave the whole blurred border outside the viewport through the breeze.
+ let pad=Math.ceil(16+Math.hypot(w,h)*.009+24)
+ let ctx=shade.getContext('2d')
+ shade.width=w+2*pad;shade.height=h+2*pad
+ shade.style.inset=(-pad)+'px auto auto '+(-pad)+'px'
+ ctx.translate(pad,pad)
  ctx.fillStyle='#533d1f';ctx.filter='blur(6px)'
  for(let i=0;i<90;i++){
  let x=i<50?w-rand()*w*.25:rand()*w*.26,y=i<50?horizon+rand()*h*.33:h*.87+rand()*h*.18
