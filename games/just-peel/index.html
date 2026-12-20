@@ -1,6 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>剥个蒜 · Just Peel</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body>canvas,header,header *,aside,aside *,#toast{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 body{height:100vh;margin:0;color:#543822;background:radial-gradient(ellipse at 43% 33%,#ffefce,#f6d5ad 60%,#dfb68e);font:16px "Microsoft Yahei",sans-serif;overflow:hidden}
 canvas{position:fixed;inset:0;touch-action:none}#wood{width:100%;height:100%;mix-blend-mode:multiply;opacity:.58}
 header,nav,button,#stats,#hint,aside{display:flex;align-items:center}
@@ -15,6 +16,8 @@ dialog{border:none;border-radius:26px;background:#fff8e9;color:inherit;padding:3
 @media(max-width:600px){strong{font-size:24px}small{font-size:8px;letter-spacing:2px}nav{gap:5px}button,#stats{width:36px;height:36px}#stats{width:auto;padding:0 10px;gap:4px;margin:0}#stats span{display:none}b{font-size:18px}svg{width:19px}}
 @media(max-width:520px){#hint{font-size:14px;letter-spacing:0}} #wood{opacity:1;mix-blend-mode:normal}#leaves{width:auto;height:auto;opacity:.14;pointer-events:none;animation:breeze 9s ease-in-out infinite alternate}
 @keyframes breeze{to{transform:translate(-16px,6px) rotate(.9deg)}}
+@keyframes portraitBreeze{from{transform:translate(-1vw,0)}to{transform:translate(1vw,4px)}}
+@media(orientation:portrait){#leaves{animation-name:portraitBreeze}}
 @media(prefers-reduced-motion:reduce){#leaves{animation:none}}
 header{top:3%;left:3.5%;right:3.5%}
 header>div{background:#fff4d8ee;border-radius:7px 17px 9px 17px;box-shadow:0 3px 12px #2d241931;padding:9px 16px;transform:rotate(-2deg);position:relative}
@@ -2600,23 +2603,35 @@ function table(wood=$('wood'),c=wood.getContext('2d'),w=innerWidth,h=innerHeight
  shade.width=w+2*pad;shade.height=h+2*pad
  shade.style.inset=(-pad)+'px auto auto '+(-pad)+'px'
  ctx.translate(pad,pad)
- ctx.fillStyle='#533d1f';ctx.filter='blur(6px)'
  if(portrait){
- // Project clusters from each crown onto the edges of the boards.
+ // Feather each patch directly, including on mobile canvases without filter support.
+ ctx.save()
  for(const [side,k,x,y,r] of canopy){
- const unitScale=k*z,reach=unitScale*(x*.71-10)
+ const unitScale=k*z,reach=unitScale*(x*.48-14)
  const height=horizon+h*.062+unitScale*(y*1.55+x*.35)
- ctx.globalAlpha=side===1?.67:.55
+ ctx.globalAlpha=side===1?.54:.45
  for(let i=0;i<7;i++){
  const a=rand()*tau,d=r*unitScale*Math.sqrt(rand())*1.37
  const xx=(side===1?0:w)+side*reach+d*cos(a),yy=height+d*sin(a)*1.25
- const length=unitScale*(9+rand()*12)
- ctx.beginPath();ctx.ellipse(xx,yy,length,length*.44,rand()*PI,0,tau);ctx.fill()
+ const length=unitScale*(12+rand()*13)+11
+ ctx.save();ctx.translate(xx,yy);ctx.rotate(rand()*PI);ctx.scale(length,length*.68)
+ const feather=ctx.createRadialGradient(0,0,0,0,0,1)
+ feather.addColorStop(0,'#533d1f');feather.addColorStop(.48,'#533d1f85');feather.addColorStop(1,'#533d1f00')
+ ctx.fillStyle=feather;ctx.fillRect(-1,-1,2,2);ctx.restore()
  }
  }
  ctx.globalAlpha=1
+ ctx.globalCompositeOperation='destination-in'
+ const sides=ctx.createLinearGradient(0,0,w,0)
+ for(const [p,a] of [[0,.94],[.09,.76],[.22,0],[.81,0],[.93,.65],[1,.9]])sides.addColorStop(p,'rgba(0,0,0,'+a+')')
+ ctx.fillStyle=sides;ctx.fillRect(-pad,-pad,w+2*pad,h+2*pad)
+ const edge=ctx.createLinearGradient(0,horizon+6,0,horizon+40)
+ edge.addColorStop(0,'transparent');edge.addColorStop(1,'black')
+ ctx.fillStyle=edge;ctx.fillRect(-pad,-pad,w+2*pad,h+2*pad)
+ ctx.restore()
  return
  }
+ ctx.fillStyle='#533d1f';ctx.filter='blur(6px)'
  for(let i=0;i<90;i++){
  let x=i<50?w-rand()*w*.25:rand()*w*.26,y=i<50?horizon+rand()*h*.33:h*.87+rand()*h*.18
  ctx.beginPath();ctx.ellipse(x,y,18+rand()*38,7+rand()*8,rand()*3,0,tau);ctx.fill()}
@@ -3960,7 +3975,14 @@ function hit(e){
  }
  return best
 }
+// Only the play surface owns long presses. Keep native actions in the share dialog.
+function suppressPlayDefault(e){
+ if(e.cancelable)e.preventDefault()
+}
+view.addEventListener('touchstart',suppressPlayDefault,{passive:false})
+for(const event of ['contextmenu','selectstart','dragstart'])view.addEventListener(event,suppressPlayDefault)
 view.onpointerdown=e=>{
+ if(e.button===0)suppressPlayDefault(e)
  if(busy||drag||e.button!==0)return
  view.setPointerCapture(e.pointerId)
  let h=hit(e),g=focus||root,o=skins.length?h?.object:null
@@ -4025,7 +4047,7 @@ function release(e){
  drag=null;view.style.cursor='grab';let o=b.o
  if(!o){
  if(pair){if(b.pick&&b.d>.25&&e.type!=='pointercancel')split(b);else setPair();return}
- if(b.pick&&b.motion<=.055&&e.type==='pointerup'){noise(.22,.23,false,.6);select(b.pick)}
+ if(b.pick&&b.motion<=.055&&e.type==='pointerup'){noise(.22,.23,false,.42);select(b.pick)}
  return
  }
  if(e.type==='pointercancel'||b.d<(focus?.18:.4)){
@@ -4043,6 +4065,9 @@ function release(e){
 }
 view.onpointerleave=()=>{if(!drag&&!busy)hover(null)}
 view.onpointerup=view.onpointercancel=release
+view.onlostpointercapture=e=>{
+ if(drag?.id===e.pointerId)release({pointerId:e.pointerId,type:'pointercancel'})
+}
 const card=$('sharePanel'),poster=$('poster'),ink=poster.getContext('2d'),msg=$('shareMsg')
 const pageURL='https://jokatu.github.io/games/just-peel/'
 function refreshQR(){
