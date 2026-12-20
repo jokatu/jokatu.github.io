@@ -62,11 +62,6 @@ aside{bottom:5%}#hint{text-shadow:0 1px #ffe6bb;letter-spacing:1px}
 #shareMsg:empty{display:none}#shareMsg{overflow-wrap:anywhere;user-select:text}
 #sharePanel button:disabled{opacity:.55}
 #sharePanel a{color:#516538;font-weight:bold}
-#scanGame{display:flex;align-items:center;justify-content:center;gap:16px;padding:10px;background:#fff9ea;border:1px solid #e0cba5;border-radius:16px;margin:12px 0 6px}
-#scanGame[hidden]{display:none}
-#gameQR{width: min(38vw,140px);height:auto;display:block;border-radius:9px;image-rendering:pixelated}
-#scanGame div{text-align:center} #scanGame strong{display:block;font:bold 18px/1.5 KaiTi,serif;white-space:nowrap} @media(max-width:360px){#gameQR{width:34vw}#scanGame{gap:8px}#scanGame strong{font-size:15px}}
-#sharePanel #saveQR{height:34px;margin-top:7px;padding:0 12px;white-space:nowrap}
 @media(max-width:680px){
 #sharePanel[open]{display:block;padding:12px;width:min(430px,96vw)}
 #poster{width:min(100%,34vh);margin:0 auto}
@@ -110,7 +105,6 @@ aside{bottom:5%}#hint{text-shadow:0 1px #ffe6bb;letter-spacing:1px}
 <label>分享给朋友</label>
 <div class="actions platforms"><button data-app="微信">微信</button><button data-app="小红书">小红书</button><button data-app="微博">微博</button></div>
 <div class="actions"><button class="light" id="copyImage">复制图片</button><button class="light" id="copyLink">复制链接</button></div>
-<div id="scanGame" hidden><img id="gameQR" alt="《剥个蒜》游戏二维码"><div><strong>扫码进小院</strong><button id="saveQR" class="light">保存二维码</button></div></div>
 
 <p id="shareMsg" role="status"></p>
 </main></dialog>
@@ -4100,12 +4094,10 @@ const card=$('sharePanel'),poster=$('poster'),ink=poster.getContext('2d'),msg=$(
 const pageURL='https://jokatu.github.io/games/just-peel/'
 let posterQR
 function refreshQR(){
- const url=pageURL,panel=$('scanGame'),img=$('gameQR')
- panel.hidden=true
- if(!url)return
+ if(posterQR)return
  try{
  const code=qrcode(0,'M')
- code.addData(url,'Byte')
+ code.addData(pageURL,'Byte')
  code.make()
  const n=code.getModuleCount(),tile=Math.ceil(600/(n+8))
  const canvas=document.createElement('canvas')
@@ -4117,14 +4109,7 @@ function refreshQR(){
  if(code.isDark(y,x))ctx.fillRect((x+4)*tile,(y+4)*tile,tile,tile)
  }
  posterQR={canvas,size:(n+8)*2.5}
- img.src=canvas.toDataURL()
- panel.hidden=false
  }catch{msg.textContent='二维码生成失败，请使用「复制链接」。'}
-}
-$('saveQR').onclick=()=>{
- const a=document.createElement('a')
- a.href=$('gameQR').src;a.download='剥个蒜-游戏二维码.png'
- card.append(a);a.click();a.remove()
 }
 function words(){return '在《剥个蒜》的小院里，我已经剥了 '+score+' 瓣蒜。来一起慢慢剥吧。'+' '+pageURL}
 async function copyText(value,ok){
