@@ -1119,6 +1119,24 @@ function effectsReady(){
  if(audio.state==='suspended')audio.resume()
  return true
 }
+function tableThud(){
+ // Never queue the opening impact for a later user gesture.
+ if(!audio && navigator.userActivation?.hasBeenActive===false)return
+ if(!effectsReady()||audio.state!=='running')return
+ const rate=audio.sampleRate,b=audio.createBuffer(1,Math.ceil(.16*rate),rate)
+ const samples=b.getChannelData(0),alpha=1-Math.exp(-tau*780/rate)
+ let grain=0,soft=0
+ for(let i=0;i<samples.length;i++){
+ const t=i/rate
+ grain+=alpha*(2*R()-1-grain)
+ soft+=alpha*(grain-soft)
+ const body=sin(tau*(137*t+.69*(1-Math.exp(-72*t))))*Math.exp(-38*t)
+ const wood=.42*sin(tau*284*t)*Math.exp(-60*t)+.21*sin(tau*451*t)*Math.exp(-85*t)
+ samples[i]=.021*(1-Math.exp(-780*t))*(body+wood+1.65*soft*Math.exp(-98*t))
+ }
+ const src=audio.createBufferSource()
+ src.buffer=b;src.playbackRate.value=.97+.06*R();src.connect(bus);src.start()
+}
 function celebrate(){
  if(!effectsReady())return
  // Soft G4 to C5, with a rounded attack and a gently lifted second note.
@@ -1191,7 +1209,9 @@ function hint(){
 }
 function arriveBulb(){
  const reduced=quietMotion.matches
+ let landed=false
  function pose(t){
+ if(!landed&&t>=(reduced?1:.64)){landed=true;tableThud()}
  // Finish the turn and scale before contact. Only height changes during rebound.
  let fall=Math.min(1,t/.64),settle=Math.max(0,(t-.64)/.36)
  let lift=reduced?0:t<.64?.84*(1-fall*fall):.075*6.75*settle*(1-settle)**2
