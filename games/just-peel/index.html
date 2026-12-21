@@ -2476,17 +2476,6 @@ const stats=(()=>{
  return {play(){},touch(){},event(){}}
  let enabled=true,started=false,last=null,cursor=0,seconds=0
  try{enabled=localStorage.getItem(key)!=='1'}catch{}
- const option=document.createElement('label'),box=document.createElement('input')
- box.type='checkbox';box.checked=enabled
- option.style.cssText='display:block;font-size:13px;margin:12px 0;line-height:1.6'
- option.append(box,' 允许 Google Analytics 使用 Cookie 统计游玩人数、时长和剥蒜数量')
- document.querySelector('dialog button').before(option)
- box.onchange=()=>{
- enabled=box.checked;window['ga-disable-'+id]=!enabled
- try{localStorage.setItem(key,enabled?'0':'1')}catch{}
- if(!enabled){started=false;last=null;seconds=0}
- else window.startPeelAnalytics?.()
- }
  function event(name,params={}){
  if(started&&enabled&&window.gtag)window.gtag('event',name,{send_to:id,...params})
  }
