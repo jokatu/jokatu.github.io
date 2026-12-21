@@ -2509,7 +2509,11 @@ const stats=(()=>{
  }
  function flush(){
  accrue(performance.now())
- if(seconds>=.001){event('play_seconds',{value:+seconds.toFixed(3)});seconds=0}
+ if(seconds>=.001){
+ const elapsed=+seconds.toFixed(3)
+ event('play_seconds',{value:elapsed,peel_minutes:+(elapsed/60).toFixed(8)})
+ seconds=0
+ }
  }
  function pause(){flush();last=null}
  setInterval(flush,15000)
@@ -3986,7 +3990,7 @@ function collect(){
  pile.attach(o);pileShading();if(pairLeft)pairLeft--;focus=null;noise(.105,.36,true);$('total').textContent=++count;
  if(!quietMotion.matches)$('stats').animate([{transform:'scale(1)'},{transform:'scale(1.1)',offset:.35},{transform:'scale(1)'}],{duration:350,easing:'ease-out'})
  try{localStorage.peels=count}catch{}
- stats.event('clove_peeled')
+ stats.event('clove_peeled',{peel_cloves:1})
  if(groupQueue.length){
  focus=groupQueue.shift();skins=focus.userData.parts
  joined=groupQueue.length>0
@@ -3995,7 +3999,7 @@ function collect(){
  busy=false;prepare();hint();hover(skins[0]);return
  }
  if(waiting){let next=waiting;waiting=null;bring(next);return}
- if(!cloves.length){stats.event('bulb_peeled');$('tip').textContent='一头剥完了，换一头';animate(200,()=>{},()=>start(true));return}
+ if(!cloves.length){stats.event('bulb_peeled',{peel_bulbs:1});$('tip').textContent='一头剥完了，换一头';animate(200,()=>{},()=>start(true));return}
  skins=wraps
  let a=root.rotation.y,delta=0
  if(wraps.length)settleWraps()
