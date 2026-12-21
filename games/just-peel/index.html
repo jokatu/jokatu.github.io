@@ -3561,8 +3561,7 @@ function popHusk(clove,dir,held){
  let axis=Y.clone().multiplyScalar(dir).normalize()
  let size=scale.y*clove.userData.flesh.scale.y/1.35
  let opened=false
- const endX=base.x+push.x*(1.47+.42*size)
- const driftX=paperLanding(base.clone().addScaledVector(push,1.47+.42*size).addScaledVector(Y,-1.14)).x-endX
+ const dest=paperLanding(dir)
  animate(990,t=>{
  let k=Math.min(1,t/.25),open=T.MathUtils.smoothstep(k,0,1)
  let slip=T.MathUtils.smoothstep(t,.045,.43),falling=T.MathUtils.smoothstep(t,.41,1)
@@ -3574,13 +3573,12 @@ function popHusk(clove,dir,held){
  if(remain.length&&k>.15)remain[0].visible=true
  opened=k>=1
  }
- husk.position.copy(base).addScaledVector(push,(1.47+.42*size)*slip).addScaledVector(Y,.26*sin(PI*slip)-1.14*falling)
+ husk.position.copy(base).addScaledVector(push,(1.47+.42*size)*slip).addScaledVector(Y,.26*sin(PI*slip)).lerp(dest,falling)
  husk.scale.copy(scale).multiplyScalar(1-.35*slip-.54*falling)
  husk.quaternion.copy(q).premultiply(new T.Quaternion().setFromAxisAngle(axis,1.05*slip+.8*falling))
  husk.rotateZ(dir*(.21*open+.75*falling))
- husk.position.x+=driftX*falling
  if(t>=.41)behindGame(husk)
- clearBowl(husk)
+ else clearBowl(husk)
  clove.position.copy(origin).addScaledVector(push,-.28*size*sin(t*PI)).addScaledVector(Y,.15*sin(t*PI))
  },()=>{
  activeHusks.delete(husk);scraps.add(husk);restScrap(husk)
@@ -3837,7 +3835,6 @@ function resize(){
  ox=narrow?0:-.52;oy=narrow?-.06:-.43
  root.position.set(ox,oy,0);if(joined&&!busy)trioLayout();else if(focus&&!busy&&!focus.userData.ringPoint)focus.position.copy(root.position);if(pair&&!busy)setPair();if(waiting)waiting.position.copy(waitingSpot(waiting.userData.id===1?1:-1));bowl.position.set(narrow?W*.32:Math.min(W*.34,3.55),narrow?-H*.29:-2.1,0)
  bowl.scale.setScalar(narrow?.59:.92)
- for(const o of scraps)clearBowl(o,true)
 }
 onresize=resize;
 function dispose(o){o.removeFromParent();o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}
@@ -3896,7 +3893,7 @@ function behindGame(o,depth=12){
 }
 function restScrap(o){
  behindGame(o,20)
- const hold=5000,fade=850,materials=new Map()
+ const hold=3000,fade=850,materials=new Map()
  o.traverse(m=>{if(m.material)materials.set(m.material,m.material.opacity)})
  animate(hold+fade,t=>{
  const elapsed=t*(hold+fade)
@@ -3937,21 +3934,21 @@ function tear(o,dx,dy,k,point){
  }
  p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()
 }
-// The camera is tilted: even a scrap in front of the rim can look like it
-// landed inside it. Choose an open patch on the table in camera coordinates.
-function paperLanding(dest){
- const s=bowl.scale.x
- const dx=bowl.position.x-dest.x,dy=dest.dot(Y)-bowl.position.dot(Y)
- const near=1-T.MathUtils.smoothstep(Math.max(dx-1.21*s,dy-1.32*s),.22,.78)
- if(near>0){
- const left=bowl.position.x-1.21*s-.38-R()*.55
- dest.x+=near*Math.min(0,left-dest.x)
- }
- return dest
+// Scatter at the sides of the play area, above the far rim on the bowl side.
+// Detached pieces stay behind the opaque bowl even if a corner overlaps it.
+function paperLanding(side){
+ const edge=W/2-.38
+ const right=Math.max(ox+2.02,bowl.position.x-.56*bowl.scale.x)
+ const x=side>0
+ ?T.MathUtils.lerp(right,Math.min(edge,right+1.12*bowl.scale.x),R())
+ :T.MathUtils.lerp(ox-2.02,Math.max(-edge,ox-2.94),R())
+ const rimTop=bowl.position.dot(Y)+(.93*Y.y+1.21*abs(Y.z))*bowl.scale.x
+ const y=side>0?Math.max(oy-2.12,rimTop+.32)+.64*R():oy-1.72+1.08*R()
+ return new V(x,0,0).addScaledVector(Y,y)
 }
 // Three supporting lines around the projected rim (left, top and diagonal).
 // Use the rotating mesh silhouette, not its pivot, which can be far outside it.
-function clearBowl(o,resizing=false){
+function clearBowl(o){
  const s=bowl.scale.x,pad=Math.max(9/unit,.105)
  const bx=bowl.position.x,by=bowl.position.dot(Y)
  const rim=by+.93*s*Y.y,r=1.21*s
@@ -3972,7 +3969,7 @@ function clearBowl(o,resizing=false){
  // Ease into the detour before the safety margin, without bouncing off the rim.
  const ease=.32
  if(distance<=-ease)return
- const shift=resizing?Math.max(0,distance):distance<ease?(distance+ease)**2/(4*ease):distance
+ const shift=distance<ease?(distance+ease)**2/(4*ease):distance
  o.position.addScaledVector(X,-.8*shift).addScaledVector(Y,.6*shift)
 }
 function releaseWrap(o,dir){
@@ -3981,7 +3978,7 @@ function releaseWrap(o,dir){
  behindGame(o)
  let a=o.userData.angle,out=new V(sin(a),0,cos(a)).applyQuaternion(o.quaternion)
  let origin=o.position.clone(),rot=o.quaternion.clone(),side=Math.abs(out.x)>.22?Math.sign(out.x):dir
- let dest=paperLanding(new V(ox+side*(2.02+.27*R()),oy-1.22+.42*R(),1.2))
+ let dest=paperLanding(side)
  animate(850,t=>{
  let shrink=1-.89*(1-(1-t)**3)
  let drift=Math.max(0,(t-.32)/.68),blend=drift*drift*(3-2*drift)
@@ -3989,20 +3986,18 @@ function releaseWrap(o,dir){
  o.position.copy(origin).addScaledVector(out,(1-shrink)*2.05).lerp(dest,blend)
  o.quaternion.copy(rot);o.rotateZ(side*drift*1.9);o.rotateX(drift*1.13)
  behindGame(o)
- clearBowl(o)
  },()=>restScrap(o),0,true)
 }
 function fall(o,dir){
  scene.attach(o);scraps.add(o)
  behindGame(o)
- let rot=o.quaternion.clone(),from=o.position.clone(),s=o.scale.clone(),x=ox+dir*(1.72+R()*.58),y=oy-1.38+R()*.82
- const dest=paperLanding(new V(x,y,.8))
+ let rot=o.quaternion.clone(),from=o.position.clone(),s=o.scale.clone()
+ const dest=paperLanding(dir)
  animate(o.isGroup?930:760,t=>{
  if(o.isGroup)t=t*t*(3-2*t)
  o.position.lerpVectors(from,dest,t);o.position.y+=sin(PI*t)*.45
  o.quaternion.copy(rot);o.rotateZ(dir*t*1.75);o.rotateX(1.2*t);o.scale.copy(s).multiplyScalar(1-.89*t)
  behindGame(o)
- clearBowl(o)
  },()=>restScrap(o),0,true)
 }
 function select(o){
