@@ -1,26 +1,13 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<!doctype html><html lang="zh-CN"><head>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TSH775B8"></script>
 <script>
-(()=>{
- if(location.origin!=='https://jokatu.github.io'||!/^\/games\/just-peel\/(index\.html)?$/.test(location.pathname))return
- let loaded=false
- window.startPeelAnalytics=()=>{
-  if(loaded)return
-  try{if(localStorage.getItem('justpeel-no-stats')==='1')return}catch{}
-  loaded=true
-  window.dataLayer=window.dataLayer||[]
-  function gtag(){window.dataLayer.push(arguments)}
-  window.gtag=gtag
-  gtag('set',{allow_google_signals:false,allow_ad_personalization_signals:false,cookie_domain:'none',cookie_path:'/games/just-peel/'})
-  gtag('js',new Date())
-  const script=document.createElement('script')
-  script.async=true
-  script.src='https://www.googletagmanager.com/gtm.js?id=GTM-TSH775B8'
-  document.head.appendChild(script)
- }
- window.startPeelAnalytics()
-})()
+  try { if (localStorage.getItem('justpeel-no-stats') === '1') window['ga-disable-G-20785XMV07'] = true; } catch (_) {}
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('set', {allow_google_signals:false, allow_ad_personalization_signals:false, cookie_domain:'none', cookie_path:'/'});
+  gtag('js', new Date());
 </script>
-
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>剥个蒜 · Just Peel</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -2498,7 +2485,7 @@ const stats=(()=>{
  enabled=box.checked;window['ga-disable-'+id]=!enabled
  try{localStorage.setItem(key,enabled?'0':'1')}catch{}
  if(!enabled){started=false;last=null;seconds=0}
- else window.startPeelAnalytics()
+ else window.startPeelAnalytics?.()
  }
  function event(name,params={}){
  if(started&&enabled&&window.gtag)window.gtag('event',name,{send_to:id,...params})
