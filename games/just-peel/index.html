@@ -3139,10 +3139,14 @@ function indicator(active=playing){
  $('music').title=(active?'关闭':'播放')+'音乐《小院午后》'
 }
 indicator()
+function wakeAudio(ctx){
+ if(ctx&&ctx.state!=='running'&&ctx.state!=='closed')ctx.resume().catch(()=>{})
+}
 function playSong(){
  if(!playing||document.hidden||!window.AudioContext)return
  clearTimeout(stopSong)
- if(!musicCtx){
+ if(!musicCtx||musicCtx.state==='closed'){
+ song?.pause()
  musicCtx=new AudioContext()
  musicGain=musicCtx.createGain()
  musicGain.gain.value=0
@@ -3151,15 +3155,17 @@ function playSong(){
  song.loop=true
  musicCtx.createMediaElementSource(song).connect(musicGain)
  }
- musicCtx.resume().catch(()=>{})
+ wakeAudio(musicCtx)
  song.play().then(indicator).catch(()=>{if(playing&&song.paused)indicator(false)})
  musicGain.gain.setTargetAtTime(.086,musicCtx.currentTime,.5)
 }
 function resumeOnInput(e){
+ if(document.hidden)return
+ if(!mute&&audio&&audio.state!=='running')effectsReady()
  if(e.target.closest?.('#music')||!playing)return
  if(!song||song.paused||musicCtx.state!=='running')playSong()
 }
-for(const event of ['pointerdown','pointerup','keydown','click'])document.addEventListener(event,resumeOnInput,true)
+for(const event of ['pointerdown','pointerup','touchend','keydown','click'])document.addEventListener(event,resumeOnInput,true)
 playSong()
 $('music').onclick=()=>{
  if(playing&&(!song||song.paused||musicCtx.state!=='running')){playSong();return}
@@ -3171,7 +3177,35 @@ $('music').onclick=()=>{
  stopSong=setTimeout(()=>song.pause(),280)
  }
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)song?.pause();else playSong()})
+let audioCheck,background=false
+function pauseForBackground(){
+ background=true
+ clearTimeout(audioCheck)
+ song?.pause()
+ for(const ctx of [musicCtx,audio])if(ctx?.state==='running')ctx.suspend().catch(()=>{})
+}
+function restoreAudio(){
+ if(document.hidden)return
+ background=false
+ if(playing&&(!song||song.paused||musicCtx.state!=='running'))playSong()
+ if(!mute&&audio)effectsReady()
+ clearTimeout(audioCheck)
+ // A phone can report "running" while the audio clock is still frozen.
+ const clocks=[musicCtx,audio].map(ctx=>[ctx,ctx?.currentTime])
+ audioCheck=setTimeout(()=>{
+ if(background||document.hidden)return
+ for(const [ctx,time] of clocks){
+ if(!ctx||!(ctx===musicCtx&&playing||ctx===audio&&!mute))continue
+ if(ctx.state==='running'&&ctx.currentTime===time){
+ ctx.suspend().then(()=>{if(!background&&!document.hidden)wakeAudio(ctx)}).catch(()=>{})
+ }else wakeAudio(ctx)
+ }
+ if(playing&&song?.paused)playSong()
+ },500)
+}
+document.addEventListener('visibilitychange',()=>document.hidden?pauseForBackground():restoreAudio())
+window.addEventListener('pagehide',pauseForBackground)
+for(const event of ['pageshow','focus'])window.addEventListener(event,restoreAudio)
 let groupQueue=[],joined=false,activeHusks=new Set()
 function trioLayout(){
  if(!joined)return
@@ -3478,6 +3512,7 @@ function liftPaper(b){
  paper.position.addScaledVector(away,size*.74*free).addScaledVector(X,side*.58*free)
  paper.position.addScaledVector(Y,.14*sin(PI*free))
  paper.rotateY(.32*side*free)
+ clearBowl(paper)
  },()=>{
  activeHusks.delete(paper);fall(paper,side)
  if(skins.length&&joined){
@@ -3526,6 +3561,8 @@ function popHusk(clove,dir,held){
  let axis=Y.clone().multiplyScalar(dir).normalize()
  let size=scale.y*clove.userData.flesh.scale.y/1.35
  let opened=false
+ const endX=base.x+push.x*(1.47+.42*size)
+ const driftX=paperLanding(base.clone().addScaledVector(push,1.47+.42*size).addScaledVector(Y,-1.14)).x-endX
  animate(990,t=>{
  let k=Math.min(1,t/.25),open=T.MathUtils.smoothstep(k,0,1)
  let slip=T.MathUtils.smoothstep(t,.045,.43),falling=T.MathUtils.smoothstep(t,.41,1)
@@ -3541,6 +3578,9 @@ function popHusk(clove,dir,held){
  husk.scale.copy(scale).multiplyScalar(1-.35*slip-.54*falling)
  husk.quaternion.copy(q).premultiply(new T.Quaternion().setFromAxisAngle(axis,1.05*slip+.8*falling))
  husk.rotateZ(dir*(.21*open+.75*falling))
+ husk.position.x+=driftX*falling
+ if(t>=.41)behindGame(husk)
+ clearBowl(husk)
  clove.position.copy(origin).addScaledVector(push,-.28*size*sin(t*PI)).addScaledVector(Y,.15*sin(t*PI))
  },()=>{
  activeHusks.delete(husk);scraps.add(husk);restScrap(husk)
@@ -3700,13 +3740,13 @@ function prepare(){
 }
 let bus,limiter
 function effectsReady(){
- if(mute||!window.AudioContext)return
- if(!audio){
+ if(mute||document.hidden||!window.AudioContext)return
+ if(!audio||audio.state==='closed'){
  audio=new AudioContext();bus=audio.createGain();limiter=audio.createDynamicsCompressor()
  limiter.threshold.value=-14;limiter.knee.value=9;limiter.ratio.value=5;limiter.attack.value=.002;limiter.release.value=.1
  bus.connect(limiter);limiter.connect(audio.destination)
  }
- if(audio.state==='suspended')audio.resume()
+ wakeAudio(audio)
  return true
 }
 function tableThud(){
@@ -3797,6 +3837,7 @@ function resize(){
  ox=narrow?0:-.52;oy=narrow?-.06:-.43
  root.position.set(ox,oy,0);if(joined&&!busy)trioLayout();else if(focus&&!busy&&!focus.userData.ringPoint)focus.position.copy(root.position);if(pair&&!busy)setPair();if(waiting)waiting.position.copy(waitingSpot(waiting.userData.id===1?1:-1));bowl.position.set(narrow?W*.32:Math.min(W*.34,3.55),narrow?-H*.29:-2.1,0)
  bowl.scale.setScalar(narrow?.59:.92)
+ for(const o of scraps)clearBowl(o,true)
 }
 onresize=resize;
 function dispose(o){o.removeFromParent();o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}
@@ -3847,7 +3888,14 @@ function start(keepScraps=false){
 }
 resize();start()
 function animate(ms,step,end=()=>{},maxStep=0,scrap=false){animations.push({ms,step,end,maxStep,scrap,time:performance.now()})}
+// Orthographic projection keeps the screen position unchanged along this axis.
+// Detached paper falls behind the play area. Settled paper stays below it all.
+const paperDepthAxis=cam.getWorldDirection(new V())
+function behindGame(o,depth=12){
+ o.position.addScaledVector(paperDepthAxis,depth-o.position.dot(paperDepthAxis))
+}
 function restScrap(o){
+ behindGame(o,20)
  const hold=5000,fade=850,materials=new Map()
  o.traverse(m=>{if(m.material)materials.set(m.material,m.material.opacity)})
  animate(hold+fade,t=>{
@@ -3889,27 +3937,72 @@ function tear(o,dx,dy,k,point){
  }
  p.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()
 }
+// The camera is tilted: even a scrap in front of the rim can look like it
+// landed inside it. Choose an open patch on the table in camera coordinates.
+function paperLanding(dest){
+ const s=bowl.scale.x
+ const dx=bowl.position.x-dest.x,dy=dest.dot(Y)-bowl.position.dot(Y)
+ const near=1-T.MathUtils.smoothstep(Math.max(dx-1.21*s,dy-1.32*s),.22,.78)
+ if(near>0){
+ const left=bowl.position.x-1.21*s-.38-R()*.55
+ dest.x+=near*Math.min(0,left-dest.x)
+ }
+ return dest
+}
+// Three supporting lines around the projected rim (left, top and diagonal).
+// Use the rotating mesh silhouette, not its pivot, which can be far outside it.
+function clearBowl(o,resizing=false){
+ const s=bowl.scale.x,pad=Math.max(9/unit,.105)
+ const bx=bowl.position.x,by=bowl.position.dot(Y)
+ const rim=by+.93*s*Y.y,r=1.21*s
+ let right=-Infinity,low=Infinity,corner=-Infinity
+ o.updateWorldMatrix(true,true)
+ o.traverse(m=>{
+ if(!m.isMesh||!m.visible)return
+ const a=m.geometry.attributes.position.array,e=m.matrixWorld.elements
+ const u=Y.y*e[1]+Y.z*e[2],v=Y.y*e[5]+Y.z*e[6],w=Y.y*e[9]+Y.z*e[10],y0=Y.y*e[13]+Y.z*e[14]
+ for(let i=0;i<a.length;i+=3){
+ const x=e[0]*a[i]+e[4]*a[i+1]+e[8]*a[i+2]+e[12]
+ const y=u*a[i]+v*a[i+1]+w*a[i+2]+y0
+ right=Math.max(right,x);low=Math.min(low,y);corner=Math.max(corner,x-y)
+ }
+ })
+ const distance=Math.min((right-bx+r+pad)/.8,(rim+r*abs(Y.z)+pad-low)/.6,
+ (corner-bx+rim+r*Math.hypot(1,Y.z)+pad*Math.SQRT2)/1.4)
+ // Ease into the detour before the safety margin, without bouncing off the rim.
+ const ease=.32
+ if(distance<=-ease)return
+ const shift=resizing?Math.max(0,distance):distance<ease?(distance+ease)**2/(4*ease):distance
+ o.position.addScaledVector(X,-.8*shift).addScaledVector(Y,.6*shift)
+}
 function releaseWrap(o,dir){
  // Keep moving along the outward normal while the sheet gathers up.
  scene.attach(o);scraps.add(o)
+ behindGame(o)
  let a=o.userData.angle,out=new V(sin(a),0,cos(a)).applyQuaternion(o.quaternion)
  let origin=o.position.clone(),rot=o.quaternion.clone(),side=Math.abs(out.x)>.22?Math.sign(out.x):dir
- let dest=new V(ox+side*(2.02+.27*R()),oy-1.22+.42*R(),1.2)
+ let dest=paperLanding(new V(ox+side*(2.02+.27*R()),oy-1.22+.42*R(),1.2))
  animate(850,t=>{
  let shrink=1-.89*(1-(1-t)**3)
  let drift=Math.max(0,(t-.32)/.68),blend=drift*drift*(3-2*drift)
  o.scale.setScalar(shrink*bulbScale)
  o.position.copy(origin).addScaledVector(out,(1-shrink)*2.05).lerp(dest,blend)
  o.quaternion.copy(rot);o.rotateZ(side*drift*1.9);o.rotateX(drift*1.13)
+ behindGame(o)
+ clearBowl(o)
  },()=>restScrap(o),0,true)
 }
 function fall(o,dir){
  scene.attach(o);scraps.add(o)
+ behindGame(o)
  let rot=o.quaternion.clone(),from=o.position.clone(),s=o.scale.clone(),x=ox+dir*(1.72+R()*.58),y=oy-1.38+R()*.82
+ const dest=paperLanding(new V(x,y,.8))
  animate(o.isGroup?930:760,t=>{
  if(o.isGroup)t=t*t*(3-2*t)
- o.position.lerpVectors(from,new V(x,y,.8),t);o.position.y+=sin(PI*t)*.45
+ o.position.lerpVectors(from,dest,t);o.position.y+=sin(PI*t)*.45
  o.quaternion.copy(rot);o.rotateZ(dir*t*1.75);o.rotateX(1.2*t);o.scale.copy(s).multiplyScalar(1-.89*t)
+ behindGame(o)
+ clearBowl(o)
  },()=>restScrap(o),0,true)
 }
 function select(o){
