@@ -1,4 +1,27 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>剥个蒜 · Just Peel</title>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<script>
+(()=>{
+ if(location.origin!=='https://jokatu.github.io'||!/^\/games\/just-peel\/(index\.html)?$/.test(location.pathname))return
+ let loaded=false
+ window.startPeelAnalytics=()=>{
+  if(loaded)return
+  try{if(localStorage.getItem('justpeel-no-stats')==='1')return}catch{}
+  loaded=true
+  window.dataLayer=window.dataLayer||[]
+  function gtag(){window.dataLayer.push(arguments)}
+  window.gtag=gtag
+  gtag('set',{allow_google_signals:false,allow_ad_personalization_signals:false,cookie_domain:'none',cookie_path:'/games/just-peel/'})
+  gtag('js',new Date())
+  const script=document.createElement('script')
+  script.async=true
+  script.src='https://www.googletagmanager.com/gtm.js?id=GTM-TSH775B8'
+  document.head.appendChild(script)
+ }
+ window.startPeelAnalytics()
+})()
+</script>
+
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>剥个蒜 · Just Peel</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 body>canvas,header,header *,aside,aside *,#toast{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
@@ -83,7 +106,7 @@ aside{bottom:5%}#hint{text-shadow:0 1px #ffe6bb;letter-spacing:1px}
 @media(max-width:390px){header>div{padding:5px}header strong{font-size:16px}header small{letter-spacing:1px}#stats b{font-size:14px}nav button,#book{width:29px}}
 @media(max-width:365px){header{align-items:flex-start}#stats{position:absolute;left:0;top:calc(100% + 7px)}}
 </style>
-<body><canvas id="wood"></canvas><canvas id="leaves"></canvas><canvas id="view"></canvas><canvas id="gleam" width="640" height="640" hidden aria-hidden="true"></canvas>
+</head><body><canvas id="wood"></canvas><canvas id="leaves"></canvas><canvas id="view"></canvas><canvas id="gleam" width="640" height="640" hidden aria-hidden="true"></canvas>
 <header><div><strong>剥个蒜</strong><small>JUST PEEL</small></div>
 <nav><div id="stats"><svg viewBox="0 0 24 24"><path d="M3 11Q4 20 12 20T21 11ZM6 10Q5 6 10 4Q9 7 12 10M13 10Q13 6 16 5Q16 7 19 10M9 22H15"/></svg><span>已剥</span><b id="total">0</b>瓣</div>
 
@@ -2459,12 +2482,12 @@ var qrcode = function() {
 <script>(()=>{
 const T=THREE,$=s=>document.getElementById(s),{sin,cos,PI,abs,pow,random:R}=Math,tau=2*PI,V=T.Vector3
 const wood=$('wood'),c=wood.getContext('2d'),view=$('view')
-// Only the published game sends events. Load the tag after the first successful peel.
+// Only the published game sends events. Count players on their first successful peel.
 const stats=(()=>{
  const id='G-20785XMV07',key='justpeel-no-stats'
  if(location.origin!=='https://jokatu.github.io'||!/^\/games\/just-peel\/(index\.html)?$/.test(location.pathname))
  return {play(){},touch(){},event(){}}
- let enabled=true,loaded=false,started=false,last=null,cursor=0,seconds=0
+ let enabled=true,started=false,last=null,cursor=0,seconds=0
  try{enabled=localStorage.getItem(key)!=='1'}catch{}
  const option=document.createElement('label'),box=document.createElement('input')
  box.type='checkbox';box.checked=enabled
@@ -2475,24 +2498,13 @@ const stats=(()=>{
  enabled=box.checked;window['ga-disable-'+id]=!enabled
  try{localStorage.setItem(key,enabled?'0':'1')}catch{}
  if(!enabled){started=false;last=null;seconds=0}
+ else window.startPeelAnalytics()
  }
- function gtag(){window.dataLayer.push(arguments)}
  function event(name,params={}){
- if(started&&enabled)gtag('event',name,{send_to:id,...params})
+ if(started&&enabled&&window.gtag)window.gtag('event',name,{send_to:id,...params})
  }
  function play(){
  if(!enabled)return
- if(!loaded){
- loaded=true
- window.dataLayer=window.dataLayer||[]
- window.gtag=gtag
- gtag('set',{allow_google_signals:false,allow_ad_personalization_signals:false,cookie_domain:'none',cookie_path:'/games/just-peel/'})
- gtag('js',new Date())
- // The published GTM container configures GA4. Avoid a second config here.
- const script=document.createElement('script')
- script.async=true;script.src='https://www.googletagmanager.com/gtm.js?id=GTM-TSH775B8'
- document.head.append(script)
- }
  if(!started){started=true;event('peel_start')}
  touch()
  }
