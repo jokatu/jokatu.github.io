@@ -4013,9 +4013,11 @@ function select(o){
 
  if(mate){
  dispose(mate);let small=single(1)
- pair=[single(2,[1,1,0],null,small),small];pairLeft=2;setPair()
+ pair=[single(2,[1,1,0],null,small),small];pairLeft=2
+ const showPair=t=>setPair(.15+.94*(1-(1-t)**3))
+ showPair(0)
  $('tip').textContent='大小双瓣 · 按住任意一瓣，向两侧掰开';$('dots').innerHTML=''
- animate(260,t=>setPair(.15+.94*(1-(1-t)**3)),()=>busy=false)
+ animate(260,showPair,()=>busy=false)
  }else{
  let g=single(o.userData.id,o.userData.variation);seat(g,0,0,.23);bring(g)
  }
